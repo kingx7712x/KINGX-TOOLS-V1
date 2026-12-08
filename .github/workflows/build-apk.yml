@@ -1,41 +1,16 @@
-name: KINGX TOOLS APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-
+name: Build APK
+on: { push: { branches: [main] }, workflow_dispatch: {} }
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
+      - run: unzip -q KINGXTOOLS.zip -d proj
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Prepare project
-        run: |
-          ZIP=$(find . -iname 'KINGXTOOLS.zip' -type f | head -1)
-          test -n "$ZIP"
-          unzip -t "$ZIP"
-          mkdir -p "$RUNNER_TEMP/kingx"
-          unzip -q "$ZIP" -d "$RUNNER_TEMP/kingx"
-          ROOT=$(find "$RUNNER_TEMP/kingx" -name settings.gradle -type f | head -1)
-          test -n "$ROOT"
-          echo "PROJECT_DIR=$(dirname "$ROOT")" >> "$GITHUB_ENV"
-
-      - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
-
+        with: { gradle-version: '8.9' }
+      - run: cd proj && gradle assembleRelease --no-daemon
+      - run: cp proj/app/build/outputs/apk/release/app-release.apk KINGX_TOOLS.apk
       - uses: actions/upload-artifact@v4
-        with:
-          name: KINGX-TOOLS-APK
-          path: ${{ runner.temp }}/kingx/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error        
+        with: { name: KINGX_TOOLS, path: KINGX_TOOLS.apk }
